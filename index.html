@@ -21,7 +21,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,
 button{font:inherit;color:inherit}
 button:focus-visible,a:focus-visible,label:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 
-#home{height:100dvh;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:20px;padding:calc(36px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+#home{height:100dvh;overflow-y:auto;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:20px;padding:calc(36px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
 h1{font-size:28px;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em}
 .sub{color:var(--mute);margin:6px 0 0;font-size:15px}
 .pick{flex:1;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;border:1px solid var(--line);border-radius:16px;background:var(--sec);cursor:pointer;padding:24px}
@@ -29,18 +29,28 @@ h1{font-size:28px;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em
 .pick b{font-size:17px;font-weight:600}
 .pick small{color:var(--mute);font-size:15px}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+#home.has .pick{flex:none;min-height:0;padding:22px;flex-direction:row;gap:16px;text-align:left;justify-content:flex-start}
+#home.has .pick svg{width:56px;margin:0}
+#home.has .pick span{display:flex;flex-direction:column;gap:2px}
+.hh{display:flex;align-items:baseline;justify-content:space-between;margin:4px 0 12px}
+.hh h2{font-size:15px;font-weight:600;margin:0}.hh span{font-size:13px;color:var(--mute)}
+.hg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.hc{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;cursor:pointer;text-align:left;padding:0;display:block;width:100%}
+.hc img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;background:var(--sec)}
+.hm{padding:8px 10px 10px}.ht{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hd{font-size:12px;color:var(--mute)}
+.hx{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#1d1d1f;display:grid;place-items:center;cursor:pointer}
 #view{position:fixed;inset:0;background:#fff;overflow:hidden}
 .probe{position:absolute;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 .sc{position:absolute;inset:0;overflow:hidden;touch-action:none}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .stage{transform-origin:0 0}
-.cf{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.32);display:grid;place-items:center;padding:24px}
-.cfb{width:min(290px,100%);background:#fff;color:#1d1d1f;border-radius:14px;overflow:hidden;text-align:center}
-.cft{font-weight:600;font-size:17px;margin:20px 16px 4px}
-.cfs{font-size:14px;color:#8e8e93;margin:0 16px 18px}
-.cfa{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #e5e5ea}
-.cfa button{border:0;background:none;height:46px;font-size:17px;color:#3b82f6;cursor:pointer}
-.cfa button+button{border-left:1px solid #e5e5ea;font-weight:600;color:#d23b3b}
+.cf{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.28);display:grid;place-items:center;padding:24px}
+.cfb{width:min(320px,100%);background:#fff;color:#1d1d1f;border-radius:20px;padding:24px 20px 20px}
+.cft{font-size:18px;font-weight:700;margin:0 0 6px}
+.cfs{font-size:14px;line-height:1.5;color:#8e8e93;margin:0 0 20px}
+.cfa{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cfa button{height:48px;border:0;border-radius:12px;background:#f2f2f2;color:#1d1d1f;font-size:16px;font-weight:600;cursor:pointer}
+.cfa button+button{background:#1d1d1f;color:#fff}
 #spc{width:1px}
 .stage{position:absolute;border-radius:22px;overflow:hidden;background:#fff;outline:1px solid var(--line)}
 .stage img{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;pointer-events:none}
@@ -146,10 +156,11 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
       <rect x="40" y="146" width="72" height="6" rx="3" fill="#efefef"/>
       <rect x="40" y="160" width="50" height="6" rx="3" fill="#efefef"/>
     </svg>
-    <b>스크린샷 고르기</b>
-    <small>고르면 바로 분석을 시작합니다</small>
+    <span><b>스크린샷 고르기</b>
+    <small>고르면 바로 분석을 시작합니다</small></span>
   </label>
   <input type="file" id="file" accept="image/*">
+  <section id="hist" hidden><div class="hh"><h2>최근 기록</h2><span id="hn"></span></div><div class="hg" id="hg"></div></section>
 </main>
 
 <section id="view" hidden>
@@ -165,7 +176,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
   </div>
   <div class="toast" id="toast" hidden></div>
   <div class="scrim" id="scrim"></div>
-  <div class="cf" id="cf" hidden role="alertdialog" aria-labelledby="cft"><div class="cfb"><p class="cft" id="cft">처음 화면으로 나갈까요?</p><p class="cfs">지금 분석한 내용은 사라집니다.</p><div class="cfa"><button id="cfNo">취소</button><button id="cfYes">나가기</button></div></div></div>
+  <div class="cf" id="cf" hidden role="alertdialog" aria-labelledby="cft"><div class="cfb"><p class="cft" id="cft">처음 화면으로 나갈까요?</p><p class="cfs" id="cfs"></p><div class="cfa"><button id="cfNo">취소</button><button id="cfYes">나가기</button></div></div></div>
   <div class="sheet" id="sheet" role="dialog" aria-label="단어 설명">
     <div class="sh" id="shd"><div class="grab" aria-hidden="true"></div>
       <div><button class="pill" id="sback" hidden><svg width="18" height="18" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="jp" id="sbl"></span></button></div>
@@ -204,7 +215,43 @@ function route(){
   showWord(stack[n-1],n,$("sheet").classList.contains("open"));openSheet(n);
 }
 addEventListener("hashchange",route);
-function showHome(){$("view").hidden=true;$("home").hidden=false;closeSheet()}
+function showHome(){$("view").hidden=true;$("home").hidden=false;closeSheet();renderHist()}
+/* ---------- history (IndexedDB, this browser only) ---------- */
+let dbP=null,curId=null;
+function db(){if(!dbP)dbP=new Promise((res,rej)=>{try{const r=indexedDB.open("nihongonarau",1);r.onupgradeneeded=()=>r.result.createObjectStore("hist",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return dbP}
+async function tx(mode,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction("hist",mode),st=t.objectStore("hist");let out;Promise.resolve(fn(st)).then(v=>out=v);t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error)})}
+const reqP=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+function slim(lines){return lines.map(l=>({box:l.box,jbox:l.jbox,full:l.full,text:l.text,ko:l.ko,words:l.words.map(w=>({t:w.t,s:w.s,r:w.r,m:w.m,pos:w.pos,lv:w.lv,box:w.box,ex:!!w.ex}))}))}
+function thumbOf(src){return new Promise(res=>{const im=new Image();im.onload=()=>{const k=240/im.width,c=document.createElement("canvas");c.width=240;c.height=Math.min(Math.round(im.height*k),480);c.getContext("2d").drawImage(im,0,0,240,Math.round(im.height*k));res(c.toDataURL("image/jpeg",0.7))};im.onerror=()=>res("");im.src=src})}
+async function saveHist(blob,lines){
+  try{const thumb=await thumbOf(imgURL),id=Date.now();curId=id;
+    await tx("readwrite",st=>st.put({id,at:id,blob,thumb,nw,nh,lines:slim(lines)}));
+    const all=await tx("readonly",st=>reqP(st.getAllKeys()));all.sort((a,b)=>b-a).slice(30).forEach(k=>tx("readwrite",st=>st.delete(k)))}catch(e){}
+}
+const fmt=t=>{const d=new Date(t);return (d.getMonth()+1)+"월 "+d.getDate()+"일 "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+async function renderHist(){
+  let list=[];try{list=await tx("readonly",st=>reqP(st.getAll()))}catch(e){}
+  list.sort((a,b)=>b.at-a.at);
+  const g=$("hg");g.textContent="";$("hist").hidden=!list.length;$("home").classList.toggle("has",!!list.length);$("hn").textContent=list.length?list.length+"개":"";
+  list.forEach(h=>{
+    const c=el("div","hc");c.setAttribute("role","button");c.tabIndex=0;
+    const im=el("img");im.alt="";if(h.thumb)im.src=h.thumb;
+    const m=el("div","hm"),first=(h.lines.find(l=>l.text)||{}).text||"일본어 없음",n=h.lines.reduce((a,l)=>a+l.words.length,0);
+    m.append(el("div","ht jp",first),el("div","hd",fmt(h.at)+" · 단어 "+n+"개"));
+    const x=el("button","hx");x.type="button";x.setAttribute("aria-label","기록 삭제");x.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+    x.addEventListener("click",async e=>{e.stopPropagation();try{await tx("readwrite",st=>st.delete(h.id))}catch(er){}renderHist()});
+    c.append(im,m,x);c.addEventListener("click",()=>openHist(h));c.addEventListener("keydown",e=>{if(e.key==="Enter")openHist(h)});g.append(c);
+  });
+}
+function openHist(h){
+  if(ctl)ctl.abort();
+  if(blobSrc)URL.revokeObjectURL(blobSrc);blobSrc=URL.createObjectURL(h.blob);curId=h.id;
+  const im=$("big");im.onload=()=>{nw=im.naturalWidth||h.nw||1;nh=im.naturalHeight||h.nh||1;imgURL=blobSrc;cache.clear();pix=null;zReset();
+    const lines=h.lines.map(l=>({...l,words:l.words.map(w=>({...w}))}));
+    lines.forEach(l=>{l.words.forEach(learn);const ex={ja:l.text,ko:l.ko,words:l.words};l.words.forEach(w=>{w.ex=w.ex?ex:undefined})});
+    data={lines};selW=null;stack=[];$("pg").hidden=true;overlay();go("view",true);$("lt").hidden=!lines.length;setLive(lines.length>0)};
+  im.src=blobSrc;
+}
 function showView(){$("home").hidden=true;$("view").hidden=false;fit()}
 
 /* ---------- image layout ---------- */
@@ -268,7 +315,7 @@ function wordBoxes(l){
 }
 
 /* ---------- sheet ---------- */
-let pix=null,curH=0;
+let pix=null,curH=0,srcFile=null;
 function snaps(){const H=innerHeight,sT=parseFloat(getComputedStyle($("probe")).paddingTop)||0;return [H*0.36,H*0.62,H-sT-56]}
 function setH(h,anim){const s=$("sheet");s.style.transition=anim?"":"none";s.style.height=Math.round(h)+"px";curH=h}
 function openSheet(n){
@@ -325,7 +372,7 @@ addEventListener("resize",()=>{if($("sheet").classList.contains("open"))setH(Mat
 $("sback").addEventListener("click",up);
 $("sclose").addEventListener("click",()=>go("view"));
 $("scrim").addEventListener("click",()=>go("view"));
-$("back").addEventListener("click",()=>{$("cf").hidden=false});
+$("back").addEventListener("click",()=>{$("cfs").textContent=data?"분석한 내용은 처음 화면의 최근 기록에서 다시 볼 수 있어요.":"아직 분석 중이에요. 지금 나가면 이 사진은 기록에 남지 않아요.";$("cf").hidden=false});
 $("cfNo").addEventListener("click",()=>{$("cf").hidden=true});
 $("cf").addEventListener("click",e=>{if(e.target===$("cf"))$("cf").hidden=true});
 $("cfYes").addEventListener("click",()=>{$("cf").hidden=true;go("")});
@@ -668,7 +715,7 @@ async function analyze(){
     const lines=valid(parse(res.text));
     prog(90,"줄 위치 맞추는 중");pix=pix||await loadPix();lines.forEach(l=>{l.box=refine(l.box);wordBoxes(l)});
     if(my!==ctl)return;prog(91,"단어 위치 찾는 중");await locateWords(lines,my);if(my!==ctl)return;lines.forEach(l=>{snapWords(l);if(l.jbox){const t={s:"",box:l.jbox};snapWords({box:l.box,words:[t]});l.jbox=t.box}});
-    lines.forEach(l=>l.words.forEach(learn));lines.forEach(l=>{const ex={ja:l.text,ko:l.ko,words:l.words},J=x=>String(x||"").replace(/[^\u3040-\u30ff\u4e00-\u9fff々]/g,"");l.words.forEach(w=>{if(J(l.text).length>J(w.s||w.t).length+1)w.ex=ex})});prog(100,"완료");data={lines};overlay();
+    lines.forEach(l=>l.words.forEach(learn));lines.forEach(l=>{const ex={ja:l.text,ko:l.ko,words:l.words},J=x=>String(x||"").replace(/[^\u3040-\u30ff\u4e00-\u9fff々]/g,"");l.words.forEach(w=>{if(J(l.text).length>J(w.s||w.t).length+1)w.ex=ex})});prog(100,"완료");data={lines};overlay();if(lines.length)saveHist(srcFile,lines);
     setTimeout(()=>{if(my===ctl){$("pg").hidden=true;$("lt").hidden=!lines.length;setLive(lines.length>0)}},500);
     toast(lines.length?"궁금한 단어를 눌러 보세요":"일본어를 찾지 못했습니다");
   }catch(err){
@@ -681,7 +728,7 @@ function fail(msg,retry){$("pg").hidden=false;$("pbox").hidden=true;$("perr").te
 $("retry").addEventListener("click",analyze);
 
 $("file").addEventListener("change",e=>{
-  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;srcFile=f;
   if(blobSrc)URL.revokeObjectURL(blobSrc);blobSrc=URL.createObjectURL(f);
   const im=$("big");im.onload=()=>{nw=im.naturalWidth||1;nh=im.naturalHeight||1;imgURL=blobSrc;cache.clear();pix=null;$("sc").scrollTop=0;zReset();go("view",true);analyze()};
   im.src=blobSrc;
