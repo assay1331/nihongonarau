@@ -41,7 +41,10 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .hm{padding:8px 10px 10px}.ht{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hd{font-size:12px;color:var(--mute)}
 .hx{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#1d1d1f;display:grid;place-items:center;cursor:pointer}
 #view{position:fixed;inset:0;background:#fff;overflow:hidden}
-#view{transition:transform .36s cubic-bezier(.2,.8,.2,1);will-change:transform}
+#view{z-index:10;transition:transform .36s cubic-bezier(.2,.8,.2,1);will-change:transform}
+#hdim{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.32);opacity:0;pointer-events:none;transition:opacity .36s ease}
+#hdim.on{opacity:1}
+.panel.under{filter:brightness(.8)}
 #view.off{transform:translateY(100%)}
 .cfa button.danger{background:#d23b3b;color:#fff}
 @media (prefers-reduced-motion:reduce){#view{transition:none}}
@@ -168,6 +171,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
   <section id="hist" hidden><div class="hh"><h2>최근 기록</h2><span id="hn"></span></div><div class="hg" id="hg"></div></section>
 </main>
 
+<div id="hdim"></div>
 <section id="view" hidden>
   <div class="probe" id="probe"></div>
   <div class="sc" id="sc"><div id="spc"></div><div class="stage" id="stage"><img id="big" alt="분석할 스크린샷"><div id="ov"></div></div></div>
@@ -223,7 +227,7 @@ addEventListener("hashchange",route);
 function showHome(){
   const v=$("view");$("home").hidden=false;closeSheet();renderHist();
   if(v.hidden)return;
-  v.classList.add("off");setTimeout(()=>{if(v.classList.contains("off")){v.hidden=true;v.classList.remove("off")}},380);
+  v.classList.add("off");$("hdim").classList.remove("on");setTimeout(()=>{if(v.classList.contains("off")){v.hidden=true;v.classList.remove("off")}},380);
 }
 /* ---------- history (IndexedDB, this browser only) ---------- */
 let dbP=null,curId=null;
@@ -263,8 +267,8 @@ function openHist(h){
 }
 function showView(){
   const v=$("view");
-  if(v.hidden){v.classList.add("off");v.hidden=false;fit();v.getBoundingClientRect();v.classList.remove("off")}
-  else{v.classList.remove("off");fit()}
+  if(v.hidden){v.classList.add("off");v.hidden=false;fit();v.getBoundingClientRect();v.classList.remove("off");$("hdim").classList.add("on")}
+  else{v.classList.remove("off");$("hdim").classList.add("on");fit()}
 }
 
 /* ---------- image layout ---------- */
@@ -369,15 +373,15 @@ function closeSheet(){const sh=$("sheet");sh.style.transition="";sh.classList.re
     e.preventDefault();
     if(mode==="v"){setH(Math.max(60,Math.min(snaps()[2],ch0-(t.clientY-cy0))),false);return}
     const W=pans.clientWidth;dx=Math.max(0,t.clientX-x0);
-    curP.style.transform=`translateX(${dx}px)`;prev.style.transform=`translateX(${-28*(1-dx/W)}%)`;
+    curP.style.transform=`translateX(${dx}px)`;prev.style.transform=`translateX(${-28*(1-dx/W)}%)`;prev.style.filter=`brightness(${0.8+0.2*dx/W})`;
   },{passive:false});
   const tend=e=>{
     const m=mode;mode="";if(m==="v"){settle((e.changedTouches[0].clientY-cy0)/Math.max(1,performance.now()-ct0));return}
     if(m!=="h")return;
     const W=pans.clientWidth,v=dx/Math.max(1,performance.now()-ct0);
     curP.style.transition=prev.style.transition=TR;
-    if(dx>W*0.3||v>0.5){curP.style.transform="translateX(100%)";prev.style.transform="";setTimeout(up,300)}
-    else{curP.style.transform="";prev.style.transform="translateX(-28%)"}
+    if(dx>W*0.3||v>0.5){curP.style.transform="translateX(100%)";prev.style.transform="";prev.style.filter="brightness(1)";setTimeout(up,300)}
+    else{curP.style.transform="";prev.style.transform="translateX(-28%)";prev.style.filter=""}
   };
   pans.addEventListener("touchend",tend);pans.addEventListener("touchcancel",tend);
 }
@@ -467,7 +471,7 @@ function exBlock(sec,e,n,self){
   const cs=el("div","cards");(e.words||[]).forEach(x=>cs.append(wordCard(fill(x),n,false)));sec.append(cs);
 }
 let curN=0,curP=null;const pAt=[];
-const TR="transform .32s cubic-bezier(.2,.8,.2,1)";
+const TR="transform .32s cubic-bezier(.2,.8,.2,1),filter .32s ease";
 function mkPanel(w,n){const p=el("div","panel");buildWord(p,w,n);return p}
 function showWord(w,n,anim){
   const pans=$("pans"),k=n+"|"+keyOf(w);
@@ -480,13 +484,13 @@ function showWord(w,n,anim){
   if(n>curN){
     const np=mkPanel(w,n);pAt.length=n;pAt[n]=np;
     np.style.transition="none";np.style.transform="translateX(100%)";pans.append(np);np.getBoundingClientRect();
-    np.style.transition=old.style.transition=T;np.style.transform="";old.style.transform="translateX(-28%)";
+    np.style.transition=old.style.transition=T;np.style.transform="";old.style.transform="translateX(-28%)";old.style.filter="";old.classList.add("under");
     curP=np;
   }else{
     let np=kept;
-    if(!np){np=mkPanel(w,n);np.style.transition="none";np.style.transform="translateX(-28%)";pans.insertBefore(np,old)}
+    if(!np){np=mkPanel(w,n);np.style.transition="none";np.style.transform="translateX(-28%)";np.classList.add("under");pans.insertBefore(np,old)}
     np.getBoundingClientRect();
-    np.style.transition=old.style.transition=T;np.style.transform="";old.style.transform="translateX(100%)";
+    np.style.transition=old.style.transition=T;np.style.filter="";np.classList.remove("under");np.style.transform="";old.style.transform="translateX(100%)";
     const deeper=pAt.slice(n+1);pAt.length=n+1;pAt[n]=np;
     setTimeout(()=>deeper.forEach(p=>p&&p!==np&&p.remove()),360);
     curP=np;
