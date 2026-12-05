@@ -1,0 +1,3 @@
+ios/*.xcodeproj/
+ios/Support/Info.plist
+.DS_Store

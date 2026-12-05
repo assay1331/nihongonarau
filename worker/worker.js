@@ -7,11 +7,13 @@ export default {
   async fetch(req, env) {
     const origin = req.headers.get("Origin") || "";
     const allowed = (env.ALLOWED_ORIGIN || "").split(",").map(s => s.trim()).filter(Boolean);
-    const ok = allowed.length === 0 || allowed.includes(origin);
+    // iPhone 앱은 Origin이 없으므로 앱 전용 값(APP_KEY)으로 구분합니다
+    const fromApp = !!env.APP_KEY && req.headers.get("x-app-key") === env.APP_KEY;
+    const ok = fromApp || allowed.length === 0 || allowed.includes(origin);
     const cors = {
       "Access-Control-Allow-Origin": ok ? (origin || "*") : allowed[0] || "*",
       "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "content-type",
+      "Access-Control-Allow-Headers": "content-type, x-app-key",
       "Vary": "Origin",
     };
 

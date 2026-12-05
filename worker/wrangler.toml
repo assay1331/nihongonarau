@@ -7,6 +7,8 @@ compatibility_date = "2026-11-01"
 ALLOWED_ORIGIN = "https://assay1331.github.io"
 MODEL = "claude-sonnet-5-5"
 MAX_TOKENS = "8000"
+# iPhone 앱이 보내는 구분 값 (ios/Sources/API.swift 의 appKey 와 같아야 함)
+APP_KEY = "nhnr-app-7f3c9a21"
 
 # API 키는 여기에 쓰지 마세요. 아래 명령으로 비밀 변수로 저장합니다.
 #   npx wrangler secret put ANTHROPIC_API_KEY

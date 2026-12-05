@@ -1,0 +1,39 @@
+# XcodeGen 설정: GitHub Actions가 이 파일로 Xcode 프로젝트를 만듭니다.
+name: Nihongonarau
+options:
+  bundleIdPrefix: com.assay1331
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+targets:
+  Nihongonarau:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - Resources
+    info:
+      path: Support/Info.plist
+      properties:
+        CFBundleDisplayName: 일본어 읽기
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleDevelopmentRegion: ko
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.assay1331.nihongonarau
+        PRODUCT_NAME: Nihongonarau
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: YES
+    scheme: {}
