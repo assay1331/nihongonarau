@@ -37,7 +37,7 @@ npx wrangler deploy
 
 1. `index.html` 맨 위쪽의 아래 줄을 2번에서 받은 주소로 바꿉니다.
    ```js
-   const API_URL="https://YOUR-WORKER-NAME.YOUR-ACCOUNT.workers.dev";
+   const API_URL="https://nihongonarau.joseungwan613.workers.dev";
    ```
 2. GitHub에서 새 저장소(예: `furigana`)를 만들고 `index.html`과 `README.md`, `worker` 폴더를 올립니다.
 3. 저장소 **Settings → Pages** 에서 Source를 **Deploy from a branch**, Branch를 `main` / `/(root)` 로 정하고 저장합니다.
