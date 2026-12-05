@@ -4,7 +4,7 @@ compatibility_date = "2026-11-01"
 
 [vars]
 # GitHub Pages 주소만 허용합니다. 예: "https://my-id.github.io"
-ALLOWED_ORIGIN = "https://YOUR-GITHUB-ID.github.io"
+ALLOWED_ORIGIN = "https://assay1331.github.io"
 MODEL = "claude-sonnet-5-5"
 MAX_TOKENS = "8000"
 
