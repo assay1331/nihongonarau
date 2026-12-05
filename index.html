@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>스크린샷 일본어 읽기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 조용한 공부 도구. 사진이 주인공이고 도구는 필요할 때만 나타남
+   IDEA: 단어 학습 앱의 문장 카드 — 문장, 번역, 단어 카드 목록, 옆으로 넘어가는 상세
+   PICTURE: 화면을 꽉 채운 스크린샷, 누른 문장에만 주홍 테두리
+   COLOUR and TYPE: 흰 카드와 옅은 회색 바탕, 주홍 강조, JLPT 급수 색 칩 / Zen Kaku Gothic New + Noto Sans KR
+   LAYOUT: 첫 화면은 제목 + 화면을 채우는 사진 고르기 / 보기 화면은 전체 사진 + 아래에서 올라오는 시트 */
+:root{color-scheme:light;--bg:#fff;--sec:#f9f9f7;--ink:#1d1d1f;--mute:#8e8e93;--line:#ececec;--blue:#3b82f6;--red:#d23b3b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Apple SD Gothic Neo","Noto Sans KR","Zen Kaku Gothic New",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.jp{font-family:-apple-system,"Hiragino Sans","Zen Kaku Gothic New",sans-serif}
+button{font:inherit;color:inherit}
+button:focus-visible,a:focus-visible,label:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+#home{height:100dvh;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:20px;padding:calc(36px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+h1{font-size:28px;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
+.pick{flex:1;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;border:1px solid var(--line);border-radius:16px;background:var(--sec);cursor:pointer;padding:24px}
+.pick svg{width:min(36vw,140px);height:auto;margin-bottom:8px}
+.pick b{font-size:17px;font-weight:600}
+.pick small{color:var(--mute);font-size:15px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+#view{position:fixed;inset:0;background:#fff;overflow:hidden}
+.probe{position:absolute;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.sc{position:absolute;inset:0;overflow:hidden}
+#spc{width:1px}
+.stage{position:absolute;border-radius:22px;overflow:hidden;background:#fff;outline:1px solid var(--line)}
+.stage img{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;pointer-events:none}
+.lt{position:absolute;z-index:4;right:max(5vw,16px);bottom:calc(16px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;color:var(--ink);background:#f2f2f2;transition:background .15s,color .15s}
+.lt[aria-pressed=true]{background:var(--ink);color:#fff}
+.dim{position:absolute;inset:0;background:rgba(20,20,24,.32);opacity:0;transition:opacity .2s;pointer-events:none}
+.chip{position:absolute;border-radius:6px;background-repeat:no-repeat;outline:1px solid rgba(0,0,0,.12);opacity:0;transition:opacity .2s;pointer-events:none}
+.stage.live .dim,.stage.live .chip{opacity:1}
+.hit{position:absolute;border:0;padding:0;margin:0;background:transparent;cursor:pointer}
+.hl{position:absolute;background:rgba(30,120,255,.34);mix-blend-mode:multiply;border-radius:0;pointer-events:none}
+.fab{position:absolute;z-index:6;top:calc(12px + env(safe-area-inset-top));left:max(5vw,16px);width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;color:var(--ink);background:#f2f2f2}
+.pg{position:absolute;z-index:4;left:20px;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;background:var(--sec);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.pt{display:flex;justify-content:space-between;gap:10px;font-size:15px;margin-bottom:10px}
+.pt b{font-variant-numeric:tabular-nums}
+.track{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--blue);transition:width .3s ease}
+.err{color:var(--red);font-size:15px;margin:0 0 12px}
+.btn{border:0;border-radius:10px;min-height:44px;padding:0 18px;background:var(--ink);color:#fff;font-weight:600;cursor:pointer}
+.toast{position:absolute;z-index:4;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-size:15px;white-space:nowrap;transition:opacity .4s}
+
+.sheet{--k:#1d1d1f;--m:#8e8e93;--ln:#ececec;--tg:#f0f0f0;--sec:#f9f9f7;--lk:#2f6fd0;
+  position:absolute;z-index:8;left:0;right:0;bottom:0;height:90dvh;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:var(--k);color-scheme:light;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Apple SD Gothic Neo","Noto Sans KR","Zen Kaku Gothic New",sans-serif;
+  border-radius:24px 24px 0 0;transform:translateY(105%);transition:transform .3s ease,height .28s ease}
+.sheet .jp{font-family:-apple-system,"Hiragino Sans","Zen Kaku Gothic New",sans-serif}
+.sheet.open{transform:none}
+.scrim{position:absolute;inset:0;z-index:7;background:rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sh{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;position:relative;padding:18px 14px 12px;background:#fff;border-bottom:1px solid #ececec;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.grab{position:absolute;top:7px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:#dcdcdc}
+.sh h2{margin:0;font-size:17px;font-weight:500;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.pill{justify-self:start;display:flex;align-items:center;gap:4px;max-width:100%;height:40px;padding:0 14px 0 8px;border:0;border-radius:999px;background:#f2f2f2;cursor:pointer;font-size:16px;color:var(--k)}
+.pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cx{justify-self:end;width:40px;height:40px;border-radius:50%;border:0;background:#f2f2f2;cursor:pointer;display:grid;place-items:center;color:var(--k)}
+.pans{flex:1;position:relative;overflow:hidden}
+.panel{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#fff;border-left:1px solid #ececec;will-change:transform}
+.top{padding:22px 20px 26px}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lv{font-size:14px;font-weight:600;line-height:1;padding:6px 8px;border-radius:7px;border:1.5px solid;white-space:nowrap;display:inline-block}
+.lv.N5{background:#fdf6e4;border-color:#f3e0ad;color:#d58a26}
+.lv.N4{background:#fdeee6;border-color:#f6c6ad;color:#d8612a}
+.lv.N3{background:#fdeaea;border-color:#f3b7b7;color:#d23b3b}
+.lv.N2{background:#eef0ff;border-color:#bcc2f6;color:#4b52d8}
+.lv.N1{background:#e9f3fd;border-color:#acd0f1;color:#2b7fd4}
+.star{border:0;background:none;padding:0;width:32px;height:32px;cursor:pointer;color:#e2e2e2;display:grid;place-items:center}
+.star[aria-pressed=true]{color:#f5b301}
+.dw{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:16px 0 4px}
+.dw b{font-size:40px;line-height:1.15;font-weight:700}
+.dw span{font-size:22px;color:var(--m)}
+.dm{font-size:16px;margin:4px 0 16px}
+.kvr{display:flex;align-items:center;gap:12px;margin:8px 0}
+.tag{background:var(--tg);border-radius:6px;padding:4px 9px;font-size:14px;font-weight:600;color:#555;white-space:nowrap}
+.kvr .v{font-size:16px}
+.st{display:flex;align-items:center;gap:16px;margin-top:22px;flex-wrap:wrap}
+.stp{display:flex;align-items:center;gap:8px;border:1.5px solid #e3e3e3;border-radius:999px;padding:6px 14px;font-size:15px;font-weight:600}
+.stp i{width:7px;height:7px;border-radius:50%;background:#d9d9d9}
+.stp.on i{background:#3b82f6}
+.add{border:0;background:none;padding:6px 0;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--k)}
+.sec{background:var(--sec);border-top:1px solid var(--ln);padding:22px 20px 24px}
+.sec.w{background:#fff}
+.sec h3{font-size:14px;font-weight:500;margin:0 0 14px;color:#333}
+.kc{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:start;background:#fff;border:1px solid var(--ln);border-radius:12px;padding:16px 16px 14px;margin-bottom:10px}
+.kc .big{font-size:40px;line-height:1;font-weight:700;text-align:center;padding-top:2px}
+.kc .hd{display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:15px}
+.kc .kvr{align-items:flex-start;gap:10px;margin:6px 0}
+.kc .kvr .v{font-size:15px;line-height:1.45}
+.kc .kvr .v em{font-style:normal;color:#b0b0b5}
+.kw{border-top:1.5px dashed #e6e6e6;margin-top:10px;padding-top:10px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sent{font-size:19px;line-height:1.5;font-weight:700;margin:0}
+.tr{margin:4px 0 16px;font-size:14px;color:#333}
+.cards{display:grid;gap:8px}
+.wc{display:grid;grid-template-columns:auto minmax(0,auto) minmax(0,1fr) auto auto;align-items:center;gap:8px;width:100%;text-align:left;cursor:pointer;background:#fff;border:1px solid var(--ln);border-radius:10px;padding:11px 12px;color:var(--k)}
+.wc .lv{font-size:12px;padding:4px 6px;border-width:1px}
+.kc .lv{font-size:12px;padding:4px 6px;border-width:1px}
+.kc .tag{font-size:12px;padding:3px 7px}
+.wl{display:flex;align-items:center;gap:8px;min-width:0;padding-left:2px}
+.dot{width:6px;height:6px;border-radius:50%;background:#d9d9d9;flex:none}
+.dot.on{background:#3b82f6}
+.wc .w{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wc .r{color:var(--m);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wc .m{font-size:14px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.load{color:var(--m);font-size:15px;padding:4px 0}
+.links{display:flex;flex-wrap:wrap;gap:12px 0}
+.links a{flex:1 1 33%;color:var(--lk);text-decoration:none;font-size:17px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.stage,.sheet,.panel,.track i{transition:none}}
+@media(max-width:380px){h1{font-size:29px}.dw b{font-size:36px}.sent{font-size:19px}}
+</style>
+</head>
+<body>
+<main id="home">
+  <div>
+    <h1>스크린샷 일본어 읽기</h1>
+    <p class="sub">스크린샷을 고르고, 궁금한 단어를 누르세요.</p>
+  </div>
+  <label class="pick" for="file">
+    <svg viewBox="0 0 160 220" aria-hidden="true">
+      <rect x="23" y="7" width="114" height="206" rx="20" fill="#fff" stroke="#e3e3e3" stroke-width="2"/>
+      <rect x="40" y="40" width="58" height="8" rx="4" fill="#e9e9e9"/>
+      <rect x="40" y="62" width="80" height="6" rx="3" fill="#efefef"/>
+      <rect x="40" y="76" width="64" height="6" rx="3" fill="#efefef"/>
+      <rect x="36" y="100" width="62" height="26" fill="rgba(59,130,246,.18)"/>
+      <text x="67" y="119" text-anchor="middle" font-size="15" font-weight="700" fill="#1d1d1f" font-family="Hiragino Sans,Zen Kaku Gothic New,sans-serif">日本語</text>
+      <rect x="40" y="146" width="72" height="6" rx="3" fill="#efefef"/>
+      <rect x="40" y="160" width="50" height="6" rx="3" fill="#efefef"/>
+    </svg>
+    <b>스크린샷 고르기</b>
+    <small>고르면 바로 분석을 시작합니다</small>
+  </label>
+  <input type="file" id="file" accept="image/*">
+</main>
+
+<section id="view" hidden>
+  <div class="probe" id="probe"></div>
+  <div class="sc" id="sc"><div id="spc"></div><div class="stage" id="stage"><img id="big" alt="분석할 스크린샷"><div id="ov"></div></div></div>
+  <button class="fab" id="back" aria-label="닫기"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  <button class="lt" id="lt" aria-label="글자 표시" aria-pressed="false" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16M8 9h8M8 12h8M8 15h5"/></svg></button>
+  <div class="pg" id="pg" hidden>
+    <p class="err" id="perr" hidden></p>
+    <div id="pbox"><div class="pt"><span id="pl">사진 준비 중</span><b id="pp">0%</b></div>
+    <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pb"><i id="pf"></i></div></div>
+    <button class="btn" id="retry" hidden>다시 시도</button>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-label="단어 설명">
+    <div class="sh" id="shd"><div class="grab" aria-hidden="true"></div>
+      <div><button class="pill" id="sback" hidden><svg width="18" height="18" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="jp" id="sbl"></span></button></div>
+      <h2 class="jp" id="stitle"></h2>
+      <button class="cx" id="sclose" aria-label="닫기"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="pans" id="pans"></div>
+  </div>
+</section>
+
+<script>
+/* ▼ 배포 설정: Cloudflare Worker 주소를 넣으세요 (README 참고) */
+const API_URL="https://YOUR-WORKER-NAME.YOUR-ACCOUNT.workers.dev";
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=String(x);return e};
+let sample=null,canImg=false,ready=null,imgURL=null,blobSrc=null,nw=1,nh=1,data=null,stack=[],ctl=null,timer=null,pct=0,geo=null,toastT=null;
+const cache=new Map();
+const LV=v=>/^N[1-5]$/.test(String(v))?String(v):"";
+
+/* ---------- routing ---------- */
+function go(h,push){
+  if(location.hash.slice(1)===h){route();return}
+  if(push){location.hash=h;return}
+  try{location.replace("#"+h)}catch(e){location.hash=h}
+}
+function up(){const n=+location.hash.slice(2);go(n>1?"w"+(n-1):"view")}
+function route(){
+  const h=location.hash.slice(1);
+  if(!imgURL||h===""){if(ctl)ctl.abort();showHome();return}
+  showView();
+  const n=/^w\d+$/.test(h)?+h.slice(1):0;
+  if(!data||n<1||n>stack.length){closeSheet();return}
+  showWord(stack[n-1],n,$("sheet").classList.contains("open"));openSheet(n);
+}
+addEventListener("hashchange",route);
+function showHome(){$("view").hidden=true;$("home").hidden=false;closeSheet()}
+function showView(){$("home").hidden=true;$("view").hidden=false;fit()}
+
+/* ---------- image layout ---------- */
+function fit(){
+  if($("view").hidden)return;
+  const W=innerWidth,H=innerHeight,cs=getComputedStyle($("probe"));
+  const sT=parseFloat(cs.paddingTop)||0,sB=parseFloat(cs.paddingBottom)||0;
+  const top=sT+12+44+16,bot=sB+16+44+16,ah=Math.max(80,H-top-bot);
+  const w=Math.min(W*0.8,560,ah*nw/nh),h=nh*w/nw;
+  geo={W,H,w,h,l:(W-w)/2,t:top+(ah-h)/2};
+  const st=$("stage").style;st.width=w+"px";st.height=h+"px";st.left=geo.l+"px";st.top=geo.t+"px";
+}
+addEventListener("resize",fit);
+let liveOn=false,selW=null;
+const pct4=b=>({left:b[0]/10+"%",top:b[1]/10+"%",width:(b[2]-b[0])/10+"%",height:(b[3]-b[1])/10+"%"});
+function overlay(){
+  const ov=$("ov");ov.textContent="";
+  if(!data)return;
+  ov.append(el("div","dim"));
+  const gx=geo?3/geo.w*1000:4,gy=geo?3/geo.h*1000:2;
+  data.lines.forEach(l=>{
+    const b=l.jbox||l.box,x0=Math.max(0,b[0]-gx),y0=Math.max(0,b[1]-gy),x1=Math.min(1000,b[2]+gx),y1=Math.min(1000,b[3]+gy);
+    const wf=(x1-x0)/1000,hf=(y1-y0)/1000,c=el("div","chip");
+    Object.assign(c.style,pct4([x0,y0,x1,y1]));
+    c.style.backgroundImage=`url("${imgURL}")`;
+    c.style.backgroundSize=`${100/wf}% ${100/hf}%`;
+    c.style.backgroundPosition=`${wf<1?x0/1000/(1-wf)*100:0}% ${hf<1?y0/1000/(1-hf)*100:0}%`;
+    ov.append(c);
+  });
+  data.lines.forEach(l=>(l.words||[]).forEach(w=>{
+    if(!w.box)return;
+    const b=w.box,py=(b[3]-b[1])*0.45+4,hb=el("button","hit");hb.type="button";hb.setAttribute("aria-label",w.t);
+    Object.assign(hb.style,pct4([b[0],Math.max(0,b[1]-py),b[2],Math.min(1000,b[3]+py)]));
+    hb.addEventListener("click",e=>{e.stopPropagation();openFromImage(w)});
+    ov.append(hb);
+  }));
+  const hl=el("div","hl");hl.id="hl";hl.hidden=true;ov.append(hl);
+}
+function highlight(){
+  const hl=$("hl");if(!hl)return;
+  if(!selW||!selW.box||!$("sheet").classList.contains("open")){hl.hidden=true;return}
+  const b=selW.box,px=2/geo.w*1000,py=1/geo.h*1000;
+  Object.assign(hl.style,pct4([b[0]-px,b[1]-py,b[2]+px,b[3]+py]));hl.hidden=false;
+}
+$("stage").addEventListener("click",()=>{if(location.hash.slice(1)!=="view")go("view")});
+/* split a refined line box into word boxes by character width */
+const cw=c=>/[　-ヿ一-鿿＀-￯々]/.test(c)?1:c===" "?0.3:0.56;
+function wordBoxes(l){
+  const full=l.full&&l.full.includes(l.text)?l.full:l.text;
+  const ch=[...full],acc=[0];ch.forEach(c=>acc.push(acc[acc.length-1]+cw(c)));
+  const tot=acc[acc.length-1]||1,b=l.box,W=b[2]-b[0],X=k=>Math.round(b[0]+W*acc[k]/tot);
+  const jt=[...l.text],jk=(()=>{for(let i=0;i<=ch.length-jt.length;i++)if(ch.slice(i,i+jt.length).join("")===l.text)return i;return -1})();
+  l.jbox=jk>=0?[X(jk),b[1],X(jk+jt.length),b[3]]:b.slice();
+  let from=Math.max(0,jk);
+  (l.words||[]).forEach(w=>{
+    const sf=[...(w.s||w.t)];let k=-1;
+    for(let i=from;i<=ch.length-sf.length;i++){if(ch.slice(i,i+sf.length).join("")===sf.join("")){k=i;break}}
+    if(k<0)return;from=k+sf.length;
+    w.box=w.pbox=[X(k),b[1],X(k+sf.length),b[3]];w.cw=W/tot;
+  });
+}
+
+/* ---------- sheet ---------- */
+let pix=null,curH=0;
+function snaps(){const H=innerHeight,sT=parseFloat(getComputedStyle($("probe")).paddingTop)||0;return [H*0.36,H*0.62,H-sT-56]}
+function setH(h,anim){const s=$("sheet");s.style.transition=anim?"":"none";s.style.height=Math.round(h)+"px";curH=h}
+function openSheet(n){
+  const sh=$("sheet"),was=sh.classList.contains("open");sh.classList.add("open");$("scrim").classList.add("on");
+  $("stitle").textContent=stack[n-1].t;
+  $("sback").hidden=n<2;if(n>1)$("sbl").textContent=stack[n-2].t;
+  if(!was)setH(snaps()[2],true);
+  highlight();
+}
+function closeSheet(){const sh=$("sheet");sh.style.transition="";sh.classList.remove("open");$("scrim").classList.remove("on");curH=0;highlight()}
+{
+  const settle=v=>{
+    const mx=snaps()[2];
+    if(curH<mx*0.75||(v>0.5&&curH<mx-40)){go("view");return}
+    setH(mx,true);
+  };
+  /* drag by the top bar */
+  let y0=0,h0=0,t0=0,drag=false,moved=false;
+  const hd=$("shd");
+  hd.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;drag=true;moved=false;y0=e.clientY;h0=curH;t0=performance.now();hd.setPointerCapture(e.pointerId)});
+  hd.addEventListener("pointermove",e=>{if(!drag)return;const dy=e.clientY-y0;if(Math.abs(dy)>3)moved=true;setH(Math.max(60,Math.min(snaps()[2],h0-dy)),false)});
+  const end=e=>{if(!drag)return;drag=false;if(!moved){setH(curH,true);return}settle((e.clientY-y0)/Math.max(1,performance.now()-t0))};
+  hd.addEventListener("pointerup",end);hd.addEventListener("pointercancel",end);
+  /* content gestures: pull down at the top closes, swipe right goes back */
+  let x0=0,cy0=0,ch0=0,ct0=0,mode="",prev=null,dx=0;
+  const pans=$("pans");
+  pans.addEventListener("touchstart",e=>{if(e.touches.length!==1){mode="x";return}mode="";dx=0;x0=e.touches[0].clientX;cy0=e.touches[0].clientY;ch0=curH;ct0=performance.now()},{passive:true});
+  pans.addEventListener("touchmove",e=>{
+    if(mode==="x"||!curP)return;
+    const t=e.touches[0],ddx=t.clientX-x0,ddy=t.clientY-cy0;
+    if(!mode){
+      if(Math.abs(ddx)<8&&Math.abs(ddy)<8)return;
+      if(Math.abs(ddx)>Math.abs(ddy)*1.2&&ddx>0&&curN>1&&pAt[curN-1]){mode="h";prev=pAt[curN-1];x0=t.clientX;ct0=performance.now();
+        curP.style.transition=prev.style.transition="none"}
+      else if(ddy>0&&curP.scrollTop<=0){mode="v";cy0=t.clientY;ct0=performance.now()}
+      else{mode="x";return}
+    }
+    e.preventDefault();
+    if(mode==="v"){setH(Math.max(60,Math.min(snaps()[2],ch0-(t.clientY-cy0))),false);return}
+    const W=pans.clientWidth;dx=Math.max(0,t.clientX-x0);
+    curP.style.transform=`translateX(${dx}px)`;prev.style.transform=`translateX(${-28*(1-dx/W)}%)`;
+  },{passive:false});
+  const tend=e=>{
+    const m=mode;mode="";if(m==="v"){settle((e.changedTouches[0].clientY-cy0)/Math.max(1,performance.now()-ct0));return}
+    if(m!=="h")return;
+    const W=pans.clientWidth,v=dx/Math.max(1,performance.now()-ct0);
+    curP.style.transition=prev.style.transition=TR;
+    if(dx>W*0.3||v>0.5){curP.style.transform="translateX(100%)";prev.style.transform="";setTimeout(up,300)}
+    else{curP.style.transform="";prev.style.transform="translateX(-28%)"}
+  };
+  pans.addEventListener("touchend",tend);pans.addEventListener("touchcancel",tend);
+}
+addEventListener("resize",()=>{if($("sheet").classList.contains("open"))setH(Math.min(curH,snaps()[2]),true)});
+$("sback").addEventListener("click",up);
+$("sclose").addEventListener("click",()=>go("view"));
+$("scrim").addEventListener("click",()=>go("view"));
+$("back").addEventListener("click",()=>go(""));
+function setLive(on){liveOn=on;$("lt").setAttribute("aria-pressed",on);$("stage").classList.toggle("live",on)}
+$("lt").addEventListener("click",()=>setLive(!liveOn));
+
+/* ---------- saved state (star, review queue) ---------- */
+const store=k=>{try{return new Set(JSON.parse(localStorage.getItem(k)||"[]"))}catch(e){return new Set()}};
+const fav=store("fav"),rq=store("rq");
+const save=(k,set)=>{try{localStorage.setItem(k,JSON.stringify([...set]))}catch(e){}};
+const keyOf=w=>w.t+"|"+(w.r||"");
+
+/* ---------- word sheet ---------- */
+const lex=new Map();
+function learn(w){if(!w||!w.t)return;const o=lex.get(w.t)||{};lex.set(w.t,{lv:LV(o.lv)||LV(w.lv),r:o.r||w.r,m:o.m||w.m,pos:o.pos||w.pos})}
+function fill(x){const o=lex.get(x.t);if(!o)return x;if(!LV(x.lv)&&o.lv)x.lv=o.lv;if(!x.r&&o.r)x.r=o.r;learn(x);return x}
+function openFromImage(w){selW=w;stack=[w];go("w1")}
+function pushWord(w,depth){stack=stack.slice(0,depth);stack.push(w);go("w"+stack.length)}
+const ext='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>';
+function badge(lv){lv=LV(lv);const b=el("span","lv "+lv,lv);if(!lv)b.style.visibility="hidden";return b}
+function wordCard(w,depth,me){
+  const b=el("button","wc"+(me?" me":""));b.type="button";
+  const l=el("span","wl");l.append(el("span","w jp",w.t));
+  b.append(badge(w.lv),l);
+  b.append(w.r&&w.r!==w.t?el("span","r jp",w.r):el("span"));
+  b.append(el("span","m",w.m||""));
+  const c=el("span");c.innerHTML='<svg width="8" height="13" viewBox="0 0 9 15"><path d="M1.5 1.5l6 6-6 6" fill="none" stroke="#c7c7cc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';b.append(c);
+  if(!me)b.addEventListener("click",()=>pushWord(w,depth));else b.style.cursor="default";
+  return b;
+}
+function kun(v){
+  const d=el("span","v jp");
+  String(v).split(/\s*[,、]\s*/).forEach((p,i)=>{if(i)d.append(", ");const m=p.match(/^(.*?)\((.*)\)$/);if(m){d.append(m[1]);d.append(el("em",null,m[2]))}else d.append(p)});
+  return d;
+}
+function exBlock(sec,e,n,self){
+  sec.textContent="";sec.append(el("h3",null,"예문"));
+  if(!e||!e.ja){sec.append(el("p","load","예문이 없습니다."));return}
+  sec.append(el("p","sent jp",e.ja),el("p","tr",e.ko||""));
+  const cs=el("div","cards");(e.words||[]).forEach(x=>cs.append(wordCard(fill(x),n,false)));sec.append(cs);
+}
+let curN=0,curP=null;const pAt=[];
+const TR="transform .32s cubic-bezier(.2,.8,.2,1)";
+function mkPanel(w,n){const p=el("div","panel");buildWord(p,w,n);return p}
+function showWord(w,n,anim){
+  const pans=$("pans"),k=n+"|"+keyOf(w);
+  if(curP&&curP.isConnected&&curP.dataset.k===k)return;
+  const still=matchMedia("(prefers-reduced-motion: reduce)").matches,T=still?"none":TR;
+  const old=curP&&curP.isConnected?curP:null;
+  const kept=pAt[n]&&pAt[n].isConnected&&pAt[n].dataset.k===k?pAt[n]:null;
+  if(!old||!anim||n===curN){
+    pans.textContent="";pAt.length=0;const np=mkPanel(w,n);np.style.transform="";pans.append(np);pAt[n]=np;curP=np;curN=n;return}
+  if(n>curN){
+    const np=mkPanel(w,n);pAt.length=n;pAt[n]=np;
+    np.style.transition="none";np.style.transform="translateX(100%)";pans.append(np);np.getBoundingClientRect();
+    np.style.transition=old.style.transition=T;np.style.transform="";old.style.transform="translateX(-28%)";
+    curP=np;
+  }else{
+    let np=kept;
+    if(!np){np=mkPanel(w,n);np.style.transition="none";np.style.transform="translateX(-28%)";pans.insertBefore(np,old)}
+    np.getBoundingClientRect();
+    np.style.transition=old.style.transition=T;np.style.transform="";old.style.transform="translateX(100%)";
+    const deeper=pAt.slice(n+1);pAt.length=n+1;pAt[n]=np;
+    setTimeout(()=>deeper.forEach(p=>p&&p!==np&&p.remove()),360);
+    curP=np;
+  }
+  curN=n;
+}
+function buildWord(p,w,n){
+  const k=n+"|"+keyOf(w);p.dataset.k=k;learn(w);
+  const top=el("div","top"),r1=el("div","row");r1.append(badge(w.lv));
+  if(LV(w.lv))top.append(r1);
+  const dw=el("div","dw");dw.append(el("b","jp",w.t));if(w.r&&w.r!==w.t)dw.append(el("span","jp",w.r));
+  top.append(dw,el("p","dm",w.m||""));
+  const pos=el("div","kvr");pos.append(el("span","tag","품사"),el("span","v jp",w.pos||"—"));top.append(pos);
+  p.append(top);
+  const ks=el("div","sec"),ex=el("div","sec"),lk=el("div","sec w");
+  const hasK=/[一-鿿々]/.test(w.t);
+  ks.append(el("h3",null,"한자"),el("div","load","불러오는 중…"));if(!hasK)ks.hidden=true;
+  if(w.ex)exBlock(ex,w.ex,n,w);else ex.append(el("h3",null,"예문"),el("div","load","불러오는 중…"));
+  const lks=el("div","links"),q=encodeURIComponent(w.t);
+  [["weblio",`https://www.weblio.jp/content/${q}`],["ChatGPT",`https://chatgpt.com/?q=${encodeURIComponent(w.t+" 뜻과 예문을 알려줘")}`],["네이버 사전",`https://ja.dict.naver.com/#/search?query=${q}`]]
+    .forEach(([t,u])=>{const a=el("a",null,t);a.insertAdjacentHTML("beforeend",ext);a.href=u;a.target="_blank";a.rel="noopener";lks.append(a)});
+  lk.append(el("h3",null,"외부 링크"),lks);
+  p.append(ks,ex,lk);
+  if(!hasK&&w.ex)return;
+  detail(w,!w.ex).then(d=>{
+    if(!p.isConnected)return;
+    if(hasK){ks.textContent="";const kj=Array.isArray(d.kanji)?d.kanji:[];ks.append(el("h3",null,"한자 ("+kj.length+")"));
+      kj.forEach(x=>{
+        const c=el("div","kc");c.append(el("div","big jp",x.c));
+        const r=el("div"),hd=el("div","hd");hd.append(badge(x.lv),el("span",null,x.hun||""));r.append(hd);
+        [["음독",x.on],["훈독",x.kun],["부수",x.rad]].forEach(([a,v])=>{if(!v)return;const row=el("div","kvr");row.append(el("span","tag",a),a==="훈독"?kun(v):el("span","v jp",v));r.append(row)});
+        if(Array.isArray(x.words)&&x.words.length)r.append(el("div","kw jp",x.words.join(", ")));
+        c.append(r);ks.append(c)})}
+    if(!w.ex){const e=d.ex||{};if(e.words)e.words=e.words.map(clean).filter(Boolean);exBlock(ex,e,n,w)}
+  }).catch(err=>{
+    if(!p.isConnected)return;
+    p.querySelectorAll(".load").forEach(l=>l.textContent="불러오지 못했습니다. "+(err&&err.code==="rate_limited"?"잠시 후 다시 열어 주세요.":""));
+    cache.delete(keyOf(w)+"|"+!w.ex);
+  });
+}
+const kata2hira=t=>String(t).replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+const clean=w=>w&&typeof w==="object"?{t:String(w.t||""),s:String(w.s||w.t||""),r:String(w.r||"")||(/[\u30a1-\u30fa]/.test(String(w.t||""))&&!/[\u4e00-\u9fff]/.test(String(w.t||""))?kata2hira(w.t):""),m:String(w.m||""),pos:String(w.pos||""),lv:String(w.lv||"")}:null;
+/* ---------- snap AI boxes to the real text pixels ---------- */
+function loadPix(){
+  return new Promise(res=>{const im=new Image();
+    im.onload=()=>{try{const s=Math.min(1,2200/Math.max(im.width,im.height)),w=Math.round(im.width*s),h=Math.round(im.height*s);
+      const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(im,0,0,w,h);
+      const d=g.getImageData(0,0,w,h).data,Y=new Uint8Array(w*h),S=new Uint8Array(w*h);
+      for(let i=0,j=0;j<Y.length;i+=4,j++){const r=d[i],gg=d[i+1],bb=d[i+2];Y[j]=(r*77+gg*150+bb*29)>>8;S[j]=Math.max(r,gg,bb)-Math.min(r,gg,bb)}res({w,h,Y,S})}catch(e){res(null)}};
+    im.onerror=()=>res(null);im.src=imgURL});
+}
+function refine(b){
+  if(!pix)return b;
+  const {w,h,Y,S}=pix;let T=36;
+  const x0=b[0]/1000*w,y0=b[1]/1000*h,x1=b[2]/1000*w,y1=b[3]/1000*h,lh=Math.max(6,y1-y0);
+  const ry0=Math.max(0,Math.floor(y0-lh)),ry1=Math.min(h-1,Math.ceil(y1+lh));if(ry1-ry0<3)return b;
+  const px=Math.max(lh*2,w*0.04),rx0=Math.max(0,Math.floor(x0-px)),rx1=Math.min(w-2,Math.ceil(x1+px));if(rx1-rx0<3)return b;
+  {let mx=0;const cy0=Math.max(0,Math.floor(y0)),cy1=Math.min(h-1,Math.ceil(y1)),cx0=Math.max(0,Math.floor(x0)),cx1=Math.min(w-2,Math.ceil(x1));
+    for(let y=cy0;y<=cy1;y++)for(let x=cx0;x<cx1;x++){const d=Math.abs(Y[y*w+x+1]-Y[y*w+x]);if(d>mx)mx=d}
+    T=Math.max(10,Math.min(36,mx*0.35))}
+  const E=(x,y)=>{const i=y*w+x;return Math.abs(Y[i+1]-Y[i])>T||(y+1<h&&Math.abs(Y[i+w]-Y[i])>T)};
+  // 1) rows that contain text edges -> bands
+  const RW=rx1-rx0,RH=ry1-ry0+1,M=new Uint8Array(RW*RH),cf=new Uint16Array(RW);
+  for(let y=0;y<RH;y++)for(let x=0;x<RW;x++)if(E(rx0+x,ry0+y)){M[y*RW+x]=1;cf[x]++}
+  const skip=new Uint8Array(RW);for(let x=0;x<RW;x++)if(cf[x]>RH*0.7)skip[x]=1;
+  const rows=[];for(let y=0;y<RH;y++){let c=0;for(let x=0;x<RW;x++)if(M[y*RW+x]&&!skip[x])c++;rows.push(c)}
+  const bands=[];let s=-1,last=-1;
+  rows.forEach((c,i)=>{if(c>=2){if(s<0)s=i;last=i}else if(s>=0&&i-last>1){bands.push([ry0+s,ry0+last]);s=-1}});
+  if(s>=0)bands.push([ry0+s,ry0+last]);
+  let best=null,bs=-1e9;
+  bands.forEach(([a,z])=>{if(z-a<3)return;const ov=Math.min(z,y1)-Math.max(a,y0),d=Math.abs((a+z)/2-(y0+y1)/2);const sc=ov-d*0.5;if(sc>bs){bs=sc;best=[a,z]}});
+  if(!best||bs<-lh)return b;
+  let [by0,by1]=best;
+  // 2) columns with edges inside the band -> clusters
+  const n=rx1-rx0,col=new Uint8Array(n);
+  for(let y=by0;y<=by1;y++)for(let x=0;x<RW;x++)if(M[(y-ry0)*RW+x]&&!skip[x])col[x]=1;
+  const gl=[];{let a=-1,e=-1;for(let i=0;i<n;i++)if(col[i]){if(a<0)a=i;else if(i-e>2){gl.push([a,e]);a=i}e=i}if(a>=0)gl.push([a,e])}
+  const info=gl.map(([p,q])=>{let t=1e9,bt=-1,sat=0,cnt=0;
+    for(let y=by0;y<=by1;y++)for(let x=p;x<=q;x++)if(M[(y-ry0)*RW+x]&&!skip[x]){if(y<t)t=y;if(y>bt)bt=y;cnt++;if(S[y*w+rx0+x]>70)sat++}
+    return {p,q,hg:bt-t+1,wd:q-p+1,sat:cnt?sat/cnt:0}});
+  const hs=info.map(i=>i.hg).sort((a,b)=>a-b),txtH=Math.min(hs[Math.floor(hs.length*0.5)]||lh,lh*1.3);
+  const plain=info.some(i=>i.sat<0.3);
+  const tall=info.filter(i=>i.hg>txtH*1.4),spans=tall.map(i=>[i.p,i.q]);
+  for(let k=0;k+1<tall.length;k++)if(tall[k+1].p-tall[k].q<=txtH*2.6)spans.push([tall[k].p,tall[k+1].q]);
+  const keep=info.filter(i=>!spans.some(([a,z])=>i.p>=a&&i.q<=z)&&!(plain&&i.sat>0.45&&i.hg>txtH*1.1));
+  const gap=Math.max(4,txtH*0.75),cl=[];
+  keep.forEach(i=>{const l=cl[cl.length-1];if(l&&i.p-l[1]<=gap)l[1]=i.q;else cl.push([i.p,i.q])});
+  const ax0=x0-rx0-lh*0.3,ax1=x1-rx0+lh*0.3;
+  let pick=cl.filter(([p,q])=>q>=ax0&&p<=ax1);
+  if(!pick.length){const c=(ax0+ax1)/2;pick=cl.filter(([p,q])=>Math.min(Math.abs(p-c),Math.abs(q-c))<lh*2).slice(0,1)}
+  if(!pick.length)return b;
+  const cx0=rx0+Math.min(...pick.map(p=>p[0])),cx1=rx0+Math.max(...pick.map(p=>p[1]))+1;
+  // 3) tighten rows to the chosen columns
+  let ty0=-1,ty1=-1;for(let y=by0;y<=by1;y++){let hit=false;for(let x=cx0;x<cx1&&!hit;x++)if(E(x,y))hit=true;if(hit){if(ty0<0)ty0=y;ty1=y}}
+  if(ty0<0)return b;
+  const nwid=cx1-cx0,nh2=ty1-ty0+1,ow=x1-x0;
+  if(nwid<ow*0.2||nwid>ow*3.2||nh2<lh*0.35||nh2>lh*2.6)return b;
+  const r=v=>Math.round(v);
+  return [r(cx0/w*1000),r((ty0-1)/h*1000),r((cx1+1)/w*1000),r((ty1+2)/h*1000)];
+}
+
+/* ---------- second pass: find each word inside its line ---------- */
+function loadImg(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src})}
+async function locateWords(lines,my){
+  const L=lines.filter(l=>l.words.length);if(!L.length||!sample)return;
+  try{
+    const im=await loadImg(imgURL),IW=im.naturalWidth,IH=im.naturalHeight;
+    const SH=60,GAP=34,LAB=64,MAXW=1300,rows=[];
+    L.forEach(l=>{
+      const b=l.box,x0=b[0]/1000*IW,x1=b[2]/1000*IW,y0=b[1]/1000*IH,y1=b[3]/1000*IH,lh=Math.max(4,y1-y0);
+      const cx0=Math.max(0,x0-lh*0.4),cx1=Math.min(IW,x1+lh*0.4),cy0=Math.max(0,y0-lh*0.2),cy1=Math.min(IH,y1+lh*0.2);
+      let k=SH/(cy1-cy0);if((cx1-cx0)*k>MAXW)k=MAXW/(cx1-cx0);
+      rows.push({l,cx0,cx1,cy0,cy1,w:Math.round((cx1-cx0)*k),h:Math.round((cy1-cy0)*k)});
+    });
+    const c=document.createElement("canvas");c.width=LAB+Math.max(...rows.map(r=>r.w))+24;c.height=rows.reduce((a,r)=>a+r.h+GAP,GAP);
+    const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);
+    let y=GAP;
+    rows.forEach((r,k)=>{
+      g.fillStyle="#000";g.font="bold 20px sans-serif";g.textBaseline="middle";g.fillText("#"+k,6,y+r.h/2);
+      g.drawImage(im,r.cx0,r.cy0,r.cx1-r.cx0,r.cy1-r.cy0,LAB,y,r.w,r.h);
+      g.strokeStyle="#ff00c8";g.lineWidth=1;g.fillStyle="#ff00c8";g.font="11px sans-serif";g.textBaseline="bottom";
+      for(let t=0;t<=10;t++){const x=Math.round(LAB+r.w*t/10)+.5;g.beginPath();g.moveTo(x,y-12);g.lineTo(x,y-2);g.stroke();g.fillText(String(t*100),x+2,y-3)}
+      r.y=y;y+=r.h+GAP;
+    });
+    const blob=await new Promise(res=>c.toBlob(res,"image/jpeg",0.92));
+    const list=rows.map((r,k)=>`#${k}: `+r.l.words.map(w=>JSON.stringify(w.s||w.t)).join(", ")).join("\n");
+    let n=0;const t0=Date.now();const tk=setInterval(()=>prog(91+7*(1-Math.exp(-(Date.now()-t0)/9000)),"단어 위치 찾는 중"),300);
+    let res;
+    try{res=await sample(`Each numbered strip (#0, #1, ...) is one line of Japanese text cropped from a screenshot. Magenta ticks above each strip mark positions 0, 100, ... 1000 across that strip's width.
+For every strip, give the horizontal range of each listed word: where its first character starts and its last character ends, as integers 0-1000 of that strip's width. Measure carefully against the ticks, at glyph edges. Words are listed in reading order.
+${list}
+Return ONLY JSON: {"strips":[{"i":0,"r":[[start,end],[start,end]]}]} with one [start,end] per listed word, in the same order. Use null for a word you cannot find.`,{images:[blob],modelTier:"default",signal:my.signal})}finally{clearInterval(tk)}
+    const out=parse(res.text);
+    (out.strips||[]).forEach(st=>{
+      const r=rows[+st.i];if(!r||!Array.isArray(st.r))return;
+      st.r.forEach((p,j)=>{
+        const w=r.l.words[j];if(!w||!Array.isArray(p)||p.length!==2)return;
+        const a=+p[0],z=+p[1];if(!isFinite(a)||!isFinite(z)||z<=a)return;
+        const X=v=>Math.round((r.cx0+(r.cx1-r.cx0)*Math.max(0,Math.min(1000,v))/1000)/IW*1000);
+        const b=r.l.box,x0=Math.max(b[0],X(a)),x1=Math.min(b[2],X(z));
+        if(x1-x0<=2)return;
+        if(w.pbox&&w.cw){const pb=w.pbox,tl=w.cw*0.8;
+          if(Math.abs(x0-pb[0])<tl&&Math.abs(x1-pb[2])<tl)w.box=[Math.round((x0+pb[0])/2),b[1],Math.round((x1+pb[2])/2),b[3]];}
+        else w.box=[x0,b[1],x1,b[3]];
+      });
+    });
+  }catch(e){if(e&&e.name==="AbortError")throw e}
+}
+/* move word edges onto the real gaps between glyphs */
+function snapWords(l){
+  if(!pix)return;
+  const {w,h,Y}=pix,b=l.box,bx0=Math.max(0,Math.floor(b[0]/1000*w)),bx1=Math.min(w-2,Math.ceil(b[2]/1000*w)),by0=Math.max(0,Math.floor(b[1]/1000*h)),by1=Math.min(h-2,Math.ceil(b[3]/1000*h));
+  const lh=Math.max(4,by1-by0);if(bx1-bx0<4)return;
+  let mx=0;for(let y=by0;y<=by1;y++)for(let x=bx0;x<bx1;x++){const d=Math.abs(Y[y*w+x+1]-Y[y*w+x]);if(d>mx)mx=d}
+  const T=Math.max(10,Math.min(36,mx*0.35)),ink=new Uint8Array(bx1-bx0);
+  for(let x=bx0;x<bx1;x++)for(let y=by0;y<=by1;y++){const i=y*w+x;if(Math.abs(Y[i+1]-Y[i])>T||Math.abs(Y[i+w]-Y[i])>T){ink[x-bx0]=1;break}}
+  const gaps=[];let s=-1;for(let i=0;i<=ink.length;i++){if(i<ink.length&&!ink[i]){if(s<0)s=i}else if(s>=0){gaps.push([bx0+s,bx0+i-1]);s=-1}}
+  const tol=lh*0.45,N=v=>v/1000*w,D=v=>Math.round(v/w*1000);
+  const near=x=>{let best=null,bd=tol;gaps.forEach(gp=>{const d=x<gp[0]?gp[0]-x:x>gp[1]?x-gp[1]:0;if(d<bd){bd=d;best=gp}});return best};
+  (l.words||[]).forEach(wd=>{
+    if(!wd.box)return;
+    let a=N(wd.box[0]),z=N(wd.box[2]);
+    if(a-bx0>2){const gp=near(a);if(gp)a=gp[1]+1}
+    if(bx1-z>2){const gp=near(z);if(gp)z=gp[0]}
+    if(z-a>lh*0.4)wd.box=[D(a),wd.box[1],D(z),wd.box[3]];
+  });
+}
+/* ---------- AI ---------- */
+function parse(t){
+  t=String(t||"").replace(/```(json)?/g,"");
+  const i=t.indexOf("{"),j=t.lastIndexOf("}");if(i<0||j<i)throw new Error("결과를 읽을 수 없습니다");
+  return JSON.parse(t.slice(i,j+1));
+}
+function detail(w,needEx){
+  const key=keyOf(w)+"|"+needEx;
+  if(!cache.has(key))cache.set(key,(async()=>{
+    await ready;if(!sample)throw new Error("AI 없음");
+    const res=await sample(`You help a Korean beginner learning Japanese.
+Word: "${w.t}" (reading: ${w.r||"?"}, meaning: ${w.m||"?"}).
+Return ONLY JSON, no other text:
+{"kanji":[{"c":"分","lv":"N5","hun":"나눌 분","on":"ぶん, ふん, ぶ","kun":"わ(ける), わ(かれる)","rad":"刀 (칼 도)","words":["多分","大分","気分","自分","部分"]}]${needEx?',"ex":{"ja":"example sentence","ko":"Korean translation","words":[{"t":"半分","r":"はんぶん","m":"절반, 반","pos":"명사","lv":"N4"}]}':""}}
+Rules:
+- kanji: one entry per distinct kanji in "${w.t}", in order; [] if none. lv: JLPT level of the kanji (N5..N1) or "". hun: Korean hanja hun-eum. on: on'yomi in hiragana, comma separated. kun: kun'yomi in hiragana with okurigana in parentheses, comma separated; "" if none. rad: radical with its Korean name and sound. words: 6-10 common words that use this kanji.
+${needEx?`- ex: one short natural sentence that uses "${w.t}", easy (N5-N4 level). ex.words: all content words of the sentence in dictionary form including "${w.t}" itself, in order; no particles or auxiliaries. r = hiragana reading (for katakana words too; "" only if all hiragana), m = short Korean meaning, pos = Korean part of speech (명사, 동사, い형용사, な형용사, 부사 ...), lv = JLPT level N5..N1; for words not in JLPT lists give the closest estimate, never "".`:""}
+- Be accurate.`,{modelTier:"default"});
+    return parse(res.text);
+  })());
+  return cache.get(key);
+}
+const PROMPT=`You read the Japanese text in this screenshot for a Korean beginner learning Japanese.
+Return ONLY a JSON object, no other text:
+{"lines":[{"box":[x0,y0,x1,y1],"full":"the whole line exactly as shown, including any English or numbers","text":"Japanese part only","ko":"natural Korean translation","words":[{"s":"遊び","t":"遊ぶ","r":"あそぶ","m":"놀다","pos":"동사","lv":"N5"}]}]}
+Rules:
+- One entry per sentence or text line, in reading order top to bottom. Skip lines with no Japanese (hiragana, katakana or kanji).
+- If a label and its value sit apart on one row (e.g. "Wi-Fi" left, "未接続" right), make them separate entries.
+- Show Japanese only: drop English/Latin words, brand names and numbers at the start or end of a line or set apart by commas/spaces (e.g. "Apple Account設定の提案" -> "設定の提案", "Wi-Fi 未接続" -> "未接続"). Keep Latin only when it sits inside a Japanese sentence and removing it would break the sentence (e.g. "Face IDを使用"). Skip entries that become empty.
+- A faint magenta reference grid is drawn on the image every 100 units, labelled 100-900 along the top and left edges. Use it to measure boxes precisely; ignore it when reading text.
+- box: tight bounding box of the whole line text ("full", including any English/numbers in it, but never icons, avatars or images beside it) on the image, integers 0-1000 relative to image width (x) and height (y), origin top-left, from the first to the last character.
+- "text" is the Japanese part of "full" and must be an exact substring of it.
+- words: every content word of the line (nouns, verbs, adjectives, adverbs, set phrases, suffixes like ～ちゃん), in order; no particles or auxiliaries; no English or Latin words. s = the exact substring as it appears in "text" (e.g. 遊び in 遊びます), t = dictionary form, r = hiragana reading of t (for katakana words too, e.g. アイロン -> あいろん; "" only if t is all hiragana), m = short Korean meaning in this context, pos = Korean part of speech (명사, 동사, い형용사, な형용사, 부사, 명사·부사 ...), lv = JLPT level N5..N1; for words not in JLPT lists (loanwords etc.) give the closest estimate, never "".
+- Be accurate. Do not invent text that is not in the image.`;
+function prog(p,label){
+  pct=Math.max(pct,Math.min(100,p));const r=Math.round(pct);
+  $("pf").style.width=r+"%";$("pp").textContent=r+"%";$("pb").setAttribute("aria-valuenow",r);if(label)$("pl").textContent=label;
+}
+function shrink(src){
+  return new Promise((res,rej)=>{
+    const im=new Image();
+    im.onload=()=>{const s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");
+      c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const g=c.getContext("2d");g.drawImage(im,0,0,c.width,c.height);
+      const W=c.width,H=c.height,fs=Math.max(10,Math.round(Math.min(W,H)*0.022));
+      g.strokeStyle="rgba(255,0,200,.33)";g.lineWidth=1;g.fillStyle="rgba(255,0,200,.75)";g.font=fs+"px sans-serif";g.textBaseline="top";
+      for(let k=1;k<10;k++){const x=Math.round(W*k/10)+.5,y=Math.round(H*k/10)+.5;
+        g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.moveTo(0,y);g.lineTo(W,y);g.stroke();
+        g.fillText(String(k*100),x+2,2);g.fillText(String(k*100),2,y+2)}
+      c.toBlob(b=>b?res(b):rej(new Error("이미지 변환 실패")),"image/jpeg",0.9)};
+    im.onerror=()=>rej(new Error("이미지를 열 수 없습니다"));im.src=src;
+  });
+}
+function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>{e.style.opacity=0;setTimeout(()=>e.hidden=true,400)},2600)}
+function valid(out){
+  if(!out||!Array.isArray(out.lines))return [];
+  return out.lines.filter(l=>Array.isArray(l.box)&&l.box.length===4&&l.box.map(Number).every(isFinite)&&+l.box[2]>+l.box[0]&&+l.box[3]>+l.box[1])
+    .map(l=>({box:l.box.map(v=>Math.max(0,Math.min(1000,Math.round(+v)))),full:String(l.full||l.text||""),text:String(l.text||""),ko:String(l.ko||""),
+      words:(Array.isArray(l.words)?l.words:[]).map(clean).filter(w=>w&&w.t).filter(w=>/[\u3040-\u30ff\u4e00-\u9fff]/.test(w.t))})).filter(l=>/[\u3040-\u30ff\u4e00-\u9fff]/.test(l.text));
+}
+async function analyze(){
+  if(ctl)ctl.abort();ctl=new AbortController();const my=ctl;
+  clearInterval(timer);pct=0;data=null;selW=null;stack=[];overlay();$("lt").hidden=true;setLive(false);
+  $("pg").hidden=false;$("pbox").hidden=false;$("perr").hidden=true;$("retry").hidden=true;prog(0,"사진 준비 중");
+  await ready;
+  if(my!==ctl)return;
+  if(!sample||!canImg){fail("AI 서버가 설정되지 않았습니다. index.html의 API_URL을 확인해 주세요.",false);return}
+  try{
+    const blob=await shrink(imgURL);prog(8,"AI에게 보내는 중");
+    const t0=Date.now();
+    timer=setInterval(()=>prog(8+17*(1-Math.exp(-(Date.now()-t0)/6000)),"AI가 사진을 보는 중"),250);
+    const res=await sample(PROMPT,{images:[blob],modelTier:"default",signal:my.signal,onText:({text})=>{
+      if(my!==ctl)return;const k=String(text||"").search(/[\[{`]/);if(k<0)return;clearInterval(timer);
+      const body=String(text).slice(k),n=(body.match(/"box"/g)||[]).length;
+      prog(25+70*(1-Math.exp(-body.length/2500)),n?n+"문장 읽는 중":"글자 읽는 중");
+    }});
+    clearInterval(timer);if(my!==ctl)return;
+    const lines=valid(parse(res.text));
+    prog(90,"줄 위치 맞추는 중");pix=pix||await loadPix();lines.forEach(l=>{l.box=refine(l.box);wordBoxes(l)});
+    if(my!==ctl)return;prog(91,"단어 위치 찾는 중");await locateWords(lines,my);if(my!==ctl)return;lines.forEach(l=>{snapWords(l);if(l.jbox){const t={s:"",box:l.jbox};snapWords({box:l.box,words:[t]});l.jbox=t.box}});
+    lines.forEach(l=>l.words.forEach(learn));lines.forEach(l=>{const ex={ja:l.text,ko:l.ko,words:l.words},J=x=>String(x||"").replace(/[^\u3040-\u30ff\u4e00-\u9fff々]/g,"");l.words.forEach(w=>{if(J(l.text).length>J(w.s||w.t).length+1)w.ex=ex})});prog(100,"완료");data={lines};overlay();
+    setTimeout(()=>{if(my===ctl){$("pg").hidden=true;$("lt").hidden=!lines.length;setLive(lines.length>0)}},500);
+    toast(lines.length?"궁금한 단어를 눌러 보세요":"일본어를 찾지 못했습니다");
+  }catch(err){
+    clearInterval(timer);if(my!==ctl||err&&err.name==="AbortError")return;
+    const c=err&&err.code;
+    fail(c==="rate_limited"?"요청이 많습니다. 잠시 후 다시 시도해 주세요.":c==="not_granted"?"AI 사용이 허용되지 않았습니다.":"분석에 실패했습니다. "+(err&&err.message||""),c!=="not_granted");
+  }
+}
+function fail(msg,retry){$("pg").hidden=false;$("pbox").hidden=true;$("perr").textContent=msg;$("perr").hidden=false;$("retry").hidden=!retry}
+$("retry").addEventListener("click",analyze);
+
+$("file").addEventListener("change",e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  if(blobSrc)URL.revokeObjectURL(blobSrc);blobSrc=URL.createObjectURL(f);
+  const im=$("big");im.onload=()=>{nw=im.naturalWidth||1;nh=im.naturalHeight||1;imgURL=blobSrc;cache.clear();pix=null;$("sc").scrollTop=0;go("view",true);analyze()};
+  im.src=blobSrc;
+});
+
+/* ---------- AI 연결: Claude 안에서는 Claude, 그 밖에서는 내 Worker ---------- */
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(blob)});
+function apiSample(){
+  const f=async(prompt,opts={})=>{
+    const content=[];
+    for(const b of opts.images||[])content.push({type:"image",source:{type:"base64",media_type:b.type||"image/jpeg",data:await b64(b)}});
+    content.push({type:"text",text:String(prompt)});
+    const stream=typeof opts.onText==="function";
+    let r;
+    try{r=await fetch(API_URL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:[{role:"user",content}],max_tokens:8000,stream}),signal:opts.signal})}
+    catch(e){if(e&&e.name==="AbortError")throw e;throw new Error("서버에 연결할 수 없습니다")}
+    if(r.status===429||r.status===529)throw {code:"rate_limited",message:"요청이 많습니다"};
+    if(!r.ok)throw new Error("서버 오류 ("+r.status+")");
+    if(!stream){const j=await r.json();return {text:(j.content||[]).map(c=>c.text||"").join(""),truncated:j.stop_reason==="max_tokens"}}
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf="",acc="",stop="";
+    for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+      let i;while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);
+        if(!line.startsWith("data:"))continue;let ev;try{ev=JSON.parse(line.slice(5))}catch(e){continue}
+        if(ev.type==="content_block_delta"&&ev.delta&&ev.delta.type==="text_delta"){acc+=ev.delta.text;opts.onText({text:acc,delta:ev.delta.text})}
+        else if(ev.type==="message_delta"&&ev.delta)stop=ev.delta.stop_reason||stop;
+        else if(ev.type==="error")throw new Error((ev.error&&ev.error.message)||"AI 오류")}}
+    return {text:acc,truncated:stop==="max_tokens"};
+  };
+  f.json=async(p,o)=>parse((await f(p,o)).text);
+  f.limits=async()=>({images:true});
+  return f;
+}
+ready=(async()=>{
+  try{if(window.claude&&window.claude.use)sample=await window.claude.use("sample")}catch(e){sample=null}
+  if(!sample&&API_URL&&!API_URL.includes("YOUR-"))sample=apiSample();
+  try{if(sample){const l=await sample.limits();canImg=!!(l&&l.images)}}catch(e){sample=null}
+})();
+route();
+}
+</script>
+</body>
+</html>
